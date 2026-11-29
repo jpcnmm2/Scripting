@@ -32,6 +32,7 @@
  *   本仓库内的脚本不允许商业用途，但可以用于学习和研究，转载请保留原作者署名。
  */
 import {
+  Script,
   Widget,
   VStack,
   HStack,
@@ -52,6 +53,7 @@ import {
   describeCacheAge,
   shortTime,
   resolveAccountIndex,
+  formatDayLabel,
 } from './lib/calc'
 import type { BillViewModel, SGCCSettings, MetricKey, RowDisplayMode } from './lib/types'
 
@@ -158,23 +160,28 @@ function Metric({
  *  和 HStack spacing，因此实际宽度由柱宽 + 固定间距撑开 */
 const BAR_W = 5        // 单根柱子宽度（pt）
 const BAR_GAP = 6     // 柱子间距（pt），固定不变
-const CHART_H = 31    // 柱状图最大高度（pt），对应原脚本 50×0.63
+const CHART_H = 31    // 柱状图最大柱高（pt），盒高由内容自然撑开
 const CORNER_R = 2    // 圆角半径 = BAR_W / 2
 
-/** 柱状图盒子高度：与同栏另一侧的 Metric/DayFeeMetric 文字标签顶部齐平 */
-const CHART_BOX_HEIGHT = 34
-/** 近日用电数值 font 20 的近似 descent，用于把柱状图底边抬到字形底边 */
-const BASELINE_DESCENT = 4
 /** 显示度数时的数值标签字号 */
 const VALUE_FONT = 10
 /** 显示度数时数值标签与柱顶的间距 */
 const VALUE_GAP = 1
+
+/** 柱底日期区间小字字号 */
+const DATE_FONT = 9
+/** 日期文字（MM.DD）单元格宽度（bold 字重需更宽，避免被截断） */
+const DateCellW = 30
+/** 日期行与柱底的间距 */
+const DATE_GAP = 2
 
 function DayChart({ data }: { data: BillViewModel['dayElePq'] }) {
   const bars = recentDays(data, settings.dayAmount)
   const n = bars.length
   // 是否在柱顶标注度数：需开启且天数 ≤ 7
   const showValues = settings.showChartValues && n <= 7
+  // 是否在柱底显示日期区间
+  const showRange = settings.showChartDateRange
   // 间距：显示度数时柱子被 VStack 居中，实际视觉间距变大，适当减小
   const gap = showValues ? 3 : BAR_GAP
   // 显示度数时每项宽度需容纳两位数标签，否则会被截断
@@ -191,36 +198,65 @@ function DayChart({ data }: { data: BillViewModel['dayElePq'] }) {
   }
 
   const max = Math.max(...bars.map(b => b.elePq), 0.01)
-  // 显示度数时盒子高度增加，容纳柱顶标签
-  const boxHeight = showValues ? CHART_BOX_HEIGHT + VALUE_FONT + VALUE_GAP : CHART_BOX_HEIGHT
+  // 柱高与盒高不再写死：柱区高度由最高柱决定，整高 = 柱区 + 日期行，内容自然撑开
+  const barMaxH = CHART_H
+  // 首尾日期文案：分别显示在首尾柱子正下方（跨年时用完整日期）
+  const first = bars[0].label
+  const last = bars[n - 1].label
+  const fmt = (l: string) =>
+    first.slice(0, 4) === last.slice(0, 4) ? formatDayLabel(l).replace('-', '.') : l
+  const firstText = fmt(first)
+  const lastText = fmt(last)
 
   return (
-    <ZStack
-      alignment="bottomLeading"
-      frame={{ width: chartWidth, height: boxHeight }}
-      offset={{ x: 0, y: -BASELINE_DESCENT }}
-    >
-      <HStack alignment="bottom" spacing={gap}>
-        {bars.map(item => {
-          const ratio = item.elePq / max
-          // 最小高度 2pt，保证零值也可见
-          const h = Math.max(ratio * CHART_H, 2)
-          return (
-            <VStack key={item.label} alignment="center" spacing={VALUE_GAP}>
-              {showValues ? (
-                <Text font={VALUE_FONT} fontWeight="semibold" foregroundStyle={labelColor} frame={{ width: VALUE_W }}>
-                  {Math.round(item.elePq)}
-                </Text>
-              ) : null}
-              <Rectangle
-                fill={chartColor}
-                frame={{ width: BAR_W, height: h }}
-                clipShape={{ type: 'rect', cornerRadius: CORNER_R }}
-              />
-            </VStack>
-          )
-        })}
-      </HStack>
+    <ZStack alignment="bottomLeading" frame={{ width: chartWidth }}>
+      <VStack alignment="leading" spacing={0}>
+        <HStack alignment="bottom" spacing={gap}>
+          {bars.map((item, idx) => {
+            const ratio = item.elePq / max
+            // 最小高度 2pt，保证零值也可见
+            const h = Math.max(ratio * barMaxH, 2)
+            return (
+              <VStack key={item.label} alignment="center" spacing={VALUE_GAP} frame={{ width: itemW }}>
+                {showValues ? (
+                  <Text font={showRange ? 9 : VALUE_FONT} fontWeight="semibold" foregroundStyle={labelColor} frame={{ width: VALUE_W }}>
+                    {Math.round(item.elePq)}
+                  </Text>
+                ) : null}
+                <Rectangle
+                  fill={chartColor}
+                  frame={{ width: BAR_W, height: h }}
+                  clipShape={{ type: 'rect', cornerRadius: CORNER_R }}
+                />
+              </VStack>
+            )
+          })}
+        </HStack>
+        {/* 柱底日期：与柱排完全相同的 itemW + gap 网格布局，保证与首/末柱对齐 */}
+        {showRange ? (
+          <HStack spacing={gap} padding={{ top: DATE_GAP }}>
+            {bars.map((item, idx) => {
+              const isFirst = idx === 0
+              const isLast = idx === n - 1
+              return (
+                <VStack key={item.label} alignment="center" frame={{ width: itemW, height: DATE_FONT + 2 }}>
+                  {(isFirst || (isLast && n > 1)) && (
+                    <Text
+                      font={DATE_FONT}
+                      fontWeight="bold"
+                      foregroundStyle={labelColor}
+                      lineLimit={1}
+                      frame={{ width: DateCellW, alignment: 'center' }}
+                    >
+                      {isFirst ? firstText : lastText}
+                    </Text>
+                  )}
+                </VStack>
+              )
+            })}
+          </HStack>
+        ) : null}
+      </VStack>
     </ZStack>
   )
 }
@@ -326,12 +362,15 @@ function StepRow({ step, yearUsage, barStyle }: { step: BillViewModel['step']; y
             clipShape={{ type: 'rect', cornerRadius: TICK_WIDTH / 2 }}
             offset={{ x: Math.max(0, tick2X - TICK_WIDTH / 2), y: (SLIDER_SIZE - TICK_HEIGHT) / 2 }}
           />
-          <Rectangle
-            fill={lightenHex(chartHex, 0.32) as ShapeStyle}
-            frame={{ width: TICK_WIDTH, height: TICK_HEIGHT }}
-            clipShape={{ type: 'rect', cornerRadius: TICK_WIDTH / 2 }}
-            offset={{ x: Math.max(0, tick3X - TICK_WIDTH), y: (SLIDER_SIZE - TICK_HEIGHT) / 2 }}
-          />
+          {/* 纯色模式刻度 2：第三阶梯起点（已处于第三档时才显示） */}
+          {(step.level >= 3 || isOverLimit) && (
+            <Rectangle
+              fill={lightenHex(chartHex, 0.32) as ShapeStyle}
+              frame={{ width: TICK_WIDTH, height: TICK_HEIGHT }}
+              clipShape={{ type: 'rect', cornerRadius: TICK_WIDTH / 2 }}
+              offset={{ x: Math.max(0, tick3X - TICK_WIDTH), y: (SLIDER_SIZE - TICK_HEIGHT) / 2 }}
+            />
+          )}
           <Circle
             fill={isOverLimit ? zone3Color : lightenHex(chartHex, 0.32) as ShapeStyle}
             frame={{ width: SLIDER_SIZE, height: SLIDER_SIZE }}
@@ -351,12 +390,24 @@ function StepRow({ step, yearUsage, barStyle }: { step: BillViewModel['step']; y
             frame={{ width: seg1W, height: BAR_HEIGHT }}
             offset={{ x: 0, y: 0 }}
           />
-          {/* 底槽段2：第二档 */}
-          <Rectangle
-            fill={zone2Remain}
-            frame={{ width: seg2W, height: BAR_HEIGHT }}
-            offset={{ x: seg1W, y: 0 }}
-          />
+          {/* 底槽段2：第二档（未超档时进度条右端止于此，右端画圆角） */}
+          {!isOverLimit ? (
+            <UnevenRoundedRectangle
+              fill={zone2Remain}
+              topLeadingRadius={0}
+              bottomLeadingRadius={0}
+              topTrailingRadius={BAR_HEIGHT / 2}
+              bottomTrailingRadius={BAR_HEIGHT / 2}
+              frame={{ width: seg2W, height: BAR_HEIGHT }}
+              offset={{ x: seg1W, y: 0 }}
+            />
+          ) : (
+            <Rectangle
+              fill={zone2Remain}
+              frame={{ width: seg2W, height: BAR_HEIGHT }}
+              offset={{ x: seg1W, y: 0 }}
+            />
+          )}
           {/* 底槽段3：第三档（右端圆角，超出时不圆角由超出段处理） */}
           {isOverLimit ? (
             <Rectangle
@@ -444,13 +495,15 @@ function StepRow({ step, yearUsage, barStyle }: { step: BillViewModel['step']; y
             clipShape={{ type: 'rect', cornerRadius: TICK_WIDTH / 2 }}
             offset={{ x: Math.max(0, tick2X - TICK_WIDTH / 2), y: (SLIDER_SIZE - TICK_HEIGHT) / 2 }}
           />
-          {/* 刻度 2：第三阶梯起点 */}
-          <Rectangle
-            fill={zone3Color}
-            frame={{ width: TICK_WIDTH, height: TICK_HEIGHT }}
-            clipShape={{ type: 'rect', cornerRadius: TICK_WIDTH / 2 }}
-            offset={{ x: Math.max(0, tick3X - TICK_WIDTH), y: (SLIDER_SIZE - TICK_HEIGHT) / 2 }}
-          />
+          {/* 三色模式刻度 2：第三阶梯起点（处于第一/第二阶梯时不显示） */}
+          {(step.level >= 3 || isOverLimit) && (
+            <Rectangle
+              fill={zone3Color}
+              frame={{ width: TICK_WIDTH, height: TICK_HEIGHT }}
+              clipShape={{ type: 'rect', cornerRadius: TICK_WIDTH / 2 }}
+              offset={{ x: Math.max(0, tick3X - TICK_WIDTH), y: (SLIDER_SIZE - TICK_HEIGHT) / 2 }}
+            />
+          )}
           {/* 圆形滑块 */}
           <Circle
             fill={isOverLimit ? zone3Color : step.level === 1 ? zone1Color : step.level === 2 ? zone2Color : zone3Color}
@@ -583,6 +636,10 @@ function GroupRow({
       <Spacer />
       <VStack alignment="trailing">
         <MetricItem vm={vm} settings={settings} metricKey={rightKey} align="trailing" />
+        {/* 显示日期区间时：无日期行的一侧底部保留 0pt 垫片占位（直接删除会使对侧与日期行底部对齐） */}
+        {hasChart && settings.showChartDateRange && (
+          <Rectangle fill="clear" frame={{ width: 1, height: 0 }} />
+        )}
       </VStack>
     </HStack>
   )
@@ -709,25 +766,66 @@ function ThinLine({ color = sepGray, height = 0.5 }: { color?: ShapeStyle | Dyna
 }
 
 /** 右侧：三栏自由定制（第一栏 + 第二栏 + 第三栏），由设置页配置 */
+/** 判断某栏是否含近日用电柱状图 */
+/** 判断某栏是否含近日用电柱状图 */
+function rowHasChart(settings: SGCCSettings, rowNum: 1 | 2 | 3): boolean {
+  const mode: RowDisplayMode =
+    rowNum === 1 ? settings.row1Display : rowNum === 2 ? settings.row2Display : settings.row3Display
+  if (mode === 'step') return false
+  const g = mode === 'group1' ? 1 : mode === 'group2' ? 2 : 3
+  const left = g === 1 ? settings.group1Left : g === 2 ? settings.group2Left : settings.group3Left
+  const right = g === 1 ? settings.group1Right : g === 2 ? settings.group2Right : settings.group3Right
+  return left === 'dayChart' || right === 'dayChart'
+}
+
 function RightPanel({ vm, settings }: { vm: BillViewModel; settings: SGCCSettings }) {
+  // 顶/底边距（非弹性透明 Rectangle）
+  const edgeGap = <Rectangle fill="clear" frame={{ width: 1, height: 16 }} />
+  const edgeBottom = <Rectangle fill="clear" frame={{ width: 1, height: 13 }} />
+  // 仅当柱顶度数实际显示时（设置开启且实际柱数 ≤ 7）：图表栏改用 4pt 固定间距；
+  // 其余情况保持弹性 Spacer 平分。条件与 DayChart 内的 showValues 保持一致。
+  const chartBarCount = recentDays(vm.dayElePq, settings.dayAmount).length
+  const chartCompact = settings.showChartValues && chartBarCount <= 7
+  const chartPad = 4
+  // 栏与分隔线之间的间距：图表栏固定 6pt，其余保持弹性平分
+  const gapAbove = (rowNum: 1 | 2 | 3) =>
+    chartCompact && rowHasChart(settings, rowNum) ? (
+      <Rectangle fill="clear" frame={{ width: 1, height: chartPad }} />
+    ) : (
+      <Spacer />
+    )
+  const gapBelow = (rowNum: 1 | 2 | 3) =>
+    chartCompact && rowHasChart(settings, rowNum) ? (
+      <Rectangle fill="clear" frame={{ width: 1, height: chartPad }} />
+    ) : (
+      <Spacer />
+    )
+
   return (
-    <VStack alignment="leading" spacing={0} padding={{ leading: 14, trailing: 16, vertical: 22 }}>
+    <VStack
+      alignment="leading"
+      spacing={0}
+      frame={{ maxHeight: 'infinity' }}
+      padding={{ leading: 14, trailing: 20 }}
+    >
+      {edgeGap}
       {/* 第一栏 */}
       <RowRenderer vm={vm} settings={settings} rowNum={1} />
 
-      <Spacer />
+      {gapBelow(1)}
       <ThinLine />
-      <Spacer />
+      {gapAbove(2)}
 
       {/* 第二栏 */}
       <RowRenderer vm={vm} settings={settings} rowNum={2} />
 
-      <Spacer />
+      {gapBelow(2)}
       <ThinLine />
-      <Spacer />
+      {gapAbove(3)}
 
       {/* 第三栏 */}
       <RowRenderer vm={vm} settings={settings} rowNum={3} />
+      {edgeBottom}
     </VStack>
   )
 }
@@ -814,12 +912,19 @@ function demoViewModel(): BillViewModel {
 async function main() {
   const param = (Widget.parameter ?? '').trim().toLowerCase()
 
-  // 获取国网 logo（参照原脚本 getLogo 默认图源；失败时回退到 SF Symbol）
+  // 获取国网 logo：优先读项目内置 logo.png（不依赖网络），失败再试网络图源，仍失败才回退到 SF Symbol
   let logoImage: UIImage | null = null
   try {
-    logoImage = await UIImage.fromURL(LOGO_URL)
-  } catch (e) {
-    console.log(`国网 logo 加载失败：${e instanceof Error ? e.message : e}`)
+    logoImage = UIImage.fromFile(`${Script.directory}/logo.png`)
+  } catch {
+    // 本地内置图缺失时走网络
+  }
+  if (!logoImage) {
+    try {
+      logoImage = await UIImage.fromURL(LOGO_URL)
+    } catch (e) {
+      console.log(`国网 logo 加载失败：${e instanceof Error ? e.message : e}`)
+    }
   }
 
   // 参数为 demo：不联网，仅用于预览布局

@@ -167,6 +167,8 @@ export interface SGCCSettings {
   showBalanceForPostPaid: boolean
   /** 柱状图标注用电度数（仅 7 天以下生效，启用后柱子间距翻倍） */
   showChartValues: boolean
+  /** 近日用电柱状图底部显示日期区间（MM.DD~MM.DD），默认关闭 */
+  showChartDateRange: boolean
   /** 国网 logo 边长（像素），默认 48 */
   logoSize: number
   /** 近日用电保留小数位数（0-2） */
@@ -217,6 +219,7 @@ export const DEFAULT_SETTINGS: SGCCSettings = {
   showConsName: true,
   showBalanceForPostPaid: false,
   showChartValues: false,
+  showChartDateRange: false,
   logoSize: 48,
   dayFeeDecimals: 2,
   stepPercentMode: '全量',

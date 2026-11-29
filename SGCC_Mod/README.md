@@ -17,7 +17,7 @@
 > - 数据接口：直接按网上国网 Android App 3.2.3 协议登录查询（SM2/SM3/SM4 加密 + Turing 设备令牌），
 >   移植自原脚本 v2.3.4，不经过任何第三方网关；协议与设备令牌算法源自 stevenjoezhang/hass-state-grid（MIT）
 >
-> 本仓库是上述原脚本在 **Scripting app** 下的移植版，保留原作者署名要求；引入、维护与改造由 SylvanRoe 完成。
+> 本仓库是上述原脚本在 **Scripting app** 下的移植版，保留原作者署名要求。其中的「国网 App 官方接口配置」移植自 [MuTu 大佬的 Scriptable 版国网脚本](https://raw.githubusercontent.com/githubdulong/Script/master/Scriptable/SGCC.js)（SGCC.js v2.3.4）；维护与改造由 jpcnmm 完成。
 
 ---
 

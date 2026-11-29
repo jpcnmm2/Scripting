@@ -191,6 +191,11 @@ function DisplaySettingsView({ settings, patch, save }: DisplaySettingsProps) {
           value={settings.showChartValues}
           onChanged={v => patch('showChartValues', v)}
         />
+        <Toggle
+          title="柱状图显示日期区间"
+          value={settings.showChartDateRange}
+          onChanged={v => patch('showChartDateRange', v)}
+        />
         <Picker
           title="柱状图天数"
           value={settings.dayAmount}
