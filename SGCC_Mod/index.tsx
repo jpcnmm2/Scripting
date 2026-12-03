@@ -46,11 +46,11 @@ import { DEFAULT_SETTINGS, type SGCCSettings, type MetricKey, type RowDisplayMod
 /* Genesis 设计符号（极简卡片世界观）                                  */
 /* ------------------------------------------------------------------ */
 const G = {
-  bg: '#F4F4F7',
-  card: '#FFFFFF',
-  text: '#101014',
-  sub: '#6B6B76',
-  hairline: '#ECECF0',
+  bg: 'systemGroupedBackground',
+  card: 'secondarySystemGroupedBackground',
+  text: 'label',
+  sub: 'secondaryLabel',
+  hairline: 'separator',
   accent: '#6366F1',
   accentDark: '#4F46E5',
   danger: '#DC2626',
@@ -61,7 +61,7 @@ const G = {
 type Account = { index: number; consNo: string; consName: string }
 
 /** 脚本版本号（与 script.json 保持一致） */
-const SCRIPT_VERSION = '1.3.3'
+const SCRIPT_VERSION = '1.3.4'
 
 type PatchFn = <K extends keyof SGCCSettings>(key: K, value: SGCCSettings[K]) => void
 
@@ -193,7 +193,7 @@ function GSecondaryButton({
         spacing={6}
         padding={{ vertical: 12, horizontal: 16 }}
         frame={{ maxWidth: 'infinity' }}
-        background={{ style: G.card, shape: { type: 'rect', cornerRadius: G.radiusCtrl } }}
+        background={{ style: 'secondarySystemGroupedBackground', shape: { type: 'rect', cornerRadius: G.radiusCtrl } }}
       >
         <Text font={14} fontWeight="semibold" foregroundStyle={disabled ? G.sub : G.accent}>
           {title}
@@ -794,8 +794,8 @@ function SettingsView() {
           </NavigationDestination>
         }
       >
-        {/* 国网 App 官方接口 */}
-        <GSectionHeader title="国网 App 官方接口" />
+        {/* 国网官方接口 */}
+        <GSectionHeader title="国网官方接口" />
         <GCard>
           <VStack alignment="leading" spacing={0} frame={{ maxWidth: 'infinity' }}>
             <TextField
@@ -825,7 +825,7 @@ function SettingsView() {
               <GFillButton title={loading ? '发送中…' : '发送短信验证码'} action={sendSms} disabled={loading} icon="paperplane" />
             </VStack>
             <VStack alignment="leading" spacing={0} padding={{ top: 10 }} frame={{ maxWidth: 'infinity' }}>
-              <GNote>直连国网 App 官方接口，无需代理重写。填写手机号与登录密码，再点「获取账户列表」。首次登录新设备时国网会要求短信验证：点「发送短信验证码」，收到后填入验证码，重新获取即可。账号仅保存在本机脚本私有存储。改动即时自动保存。</GNote>
+              <GNote>直连国网 App 官方接口，无需代理重写。填写手机号与登录密码，再点「获取账户列表」。首次登录新设备时国网会要求短信验证：点「发送短信验证码」，收到后填入验证码，重新获取即可。账号密码仅保存在本机钥匙串（Keychain），改动即时自动保存。</GNote>
             </VStack>
           </VStack>
         </GCard>
@@ -863,17 +863,19 @@ function SettingsView() {
                   <GNote>{status}</GNote>
                 </VStack>
               ) : null}
+              <GHairline />
+              <VStack alignment="leading" spacing={0} padding={{ top: 4 }} frame={{ maxWidth: 'infinity' }}>
+                <GNavRow icon="person.2" title="多户配置" onPress={() => path.setValue(['names'])} />
+              </VStack>
             </VStack>
           </GCard>
         </VStack>
 
-        {/* 多户配置入口 */}
+        {/* 显示：显示配置入口 */}
         <VStack alignment="leading" spacing={0} padding={{ top: 20 }} frame={{ maxWidth: 'infinity' }}>
-          <GSectionHeader title="户名与账户" />
+          <GSectionHeader title="显示" />
           <GCard padding={8}>
             <VStack alignment="leading" spacing={0} frame={{ maxWidth: 'infinity' }}>
-              <GNavRow icon="person.2" title="多户配置" onPress={() => path.setValue(['names'])} />
-              <GHairline />
               <GNavRow icon="slider.horizontal.3" title="显示配置" onPress={() => path.setValue(['display'])} />
             </VStack>
           </GCard>
