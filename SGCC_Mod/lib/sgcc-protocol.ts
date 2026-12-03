@@ -450,18 +450,41 @@ async function queryAccount(app, a) {
       const d = await app.authed(P_DAILY, { serviceCode: 'BCP_000026', source: 'app', target: a.pro, data: { acctId: 'acctid01', channelCode: 'SGAPP', consNo: a.src, consNosrc: a.src, endTime: e, consType: consType(a), funcCode: 'ALIPAY_01', orgNo: a.org, proCode: a.pro, promotCode: '1', promotType: '1', serialNo: '', srvCode: '', startTime: s, userName: 'acctid01' } });
       (Array.isArray(d.sevenEleList) ? d.sevenEleList : []).forEach((x) => {
         const dStr = String(x.day || '').replace(/\D/g, '');
-        daily.push({ day: dStr, dayElePq: x.dayElePq });
+        daily.push({
+          day: dStr,
+          dayElePq: x.dayElePq,
+          thisTPq: x.thisTPq,
+          thisPPq: x.thisPPq,
+          thisNPq: x.thisNPq,
+          thisVPq: x.thisVPq,
+          thisDVPq: x.thisDVPq,
+          thisAmt: x.thisAmt,
+        });
       });
       if (off === 0) monthTotal = num(d.totalPq);
     } catch (e) { if (off === 0 && !daily.length) throw e; }
   }
   let bills = [], yearPq = NaN, yearAmt = NaN;
+  // 阶梯档位信息（接口直接返回，比设置里手填的阈值更准）
+  let step1Cap = NaN, step2Cap = NaN, levelAccuPq = NaN, levelStdCode = NaN;
   for (const y of [n.y, n.y - 1]) {
     try {
       const d = await app.authed(P_MONTH, { serviceCode: 'BCP_000026', source: 'app', target: a.pro, data: { year: y, consNo: a.src, provinceCode: a.pro, startYm: `${y}01`, endYm: `${y}12`, funcCode: 'ALIPAY_01' } });
       const raw = Array.isArray(d.list) ? d.list : Array.isArray(d.mothEleList) ? d.mothEleList : Array.isArray(d.monthEleList) ? d.monthEleList : [];
       const list = raw.map((x) => {
         const ele = Array.isArray(x.eleList) ? x.eleList : [];
+        // 阶梯档位字段（第一条即最新月份）
+        if (y === n.y && Number.isNaN(step1Cap)) {
+          const f1 = num(x.firstRefPq), f2 = num(x.secondRefPq);
+          if (Number.isFinite(f1) && Number.isFinite(f2)) {
+            step1Cap = f1;
+            step2Cap = f1 + f2;
+          }
+          const acc = num(x.levelAccuPq);
+          if (Number.isFinite(acc)) levelAccuPq = acc;
+          const lv = num(x.levelStdCode);
+          if (Number.isFinite(lv)) levelStdCode = lv;
+        }
         let use = num(x.monthPq != null ? x.monthPq : x.monthEleNum != null ? x.monthEleNum : x.pq != null ? x.pq : x.totalPq);
         if (!Number.isFinite(use) && ele.length) use = ele.reduce((s, i) => s + (num(i.pq) || 0), 0);
         let cost = num(x.monthAmt != null ? x.monthAmt : x.monthEleCost != null ? x.monthEleCost : x.amt);
@@ -509,6 +532,16 @@ async function queryAccount(app, a) {
     eleBill,
     dayElecQuantity31: { sevenEleList: daily },
     monthElecQuantity: { mothEleList: bills, dataInfo: { totalEleNum: yearPq, totalEleCost: yearAmt } },
+    stepElecQuantity: [
+      {
+        electricParticulars: {
+          totalYearPq: Number.isFinite(levelAccuPq) ? levelAccuPq : yearPq,
+          step1Cap,
+          step2Cap,
+          levelStdCode,
+        },
+      },
+    ],
     monthTotal,
   };
 }

@@ -67,6 +67,10 @@ const valueColor: DynamicShapeStyle = { light: '#1C1C1E', dark: '#F2F2F7' }
 const dividerColor: DynamicShapeStyle = { light: '#00000014', dark: '#FFFFFF14' }
 const sepGray: DynamicShapeStyle = { light: 'rgba(120,120,120,0.35)', dark: 'rgba(180,180,180,0.28)' }
 const overdueColor: ShapeStyle = '#DE2A18'
+/** 同比上涨：红 */
+const riseColor: ShapeStyle = '#DE2A18'
+/** 同比下降：绿 */
+const fallColor: ShapeStyle = '#34A853'
 // 弱化红色：用于超出百分比和度数数字，比 overdueColor 更柔和
 const exceedTextColor: ShapeStyle = '#C85650'
 
@@ -564,6 +568,83 @@ function DayFeeMetric({ vm, settings, align = 'leading' }: { vm: BillViewModel; 
   )
 }
 
+/** 本月电量：电量 + 与上月同期增减（红增绿减） */
+function CurrentMonthMetric({ vm, align = 'leading' }: { vm: BillViewModel; align?: 'leading' | 'trailing' }) {
+  const f = vm.forecast
+  const diff = f.pqDiff
+  const hasDiff = f.lastMonthSamePeriodPq > 0 && Math.abs(diff) >= 0.5
+  const diffColor: ShapeStyle = diff > 0 ? riseColor : fallColor
+
+  return (
+    <VStack alignment={align} spacing={1}>
+      <Text font={11} fontWeight="semibold" foregroundStyle={labelColor} lineLimit={1}>
+        本月电量
+      </Text>
+      <HStack alignment="firstTextBaseline" spacing={4}>
+        {/* 与上月同期增减：增红减绿，置于数值左侧 */}
+        {hasDiff ? (
+          <Text font={9} fontWeight="semibold" foregroundStyle={diffColor} lineLimit={1}>
+            {`${diff > 0 ? '↑' : '↓'}${Math.abs(diff).toFixed(0)}`}
+          </Text>
+        ) : null}
+        <HStack alignment="firstTextBaseline" spacing={1}>
+          <Text font={17} fontWeight="medium" fontDesign="rounded" foregroundStyle={valueColor} lineLimit={1}>
+            {vm.currentMonthEle.toFixed(0)}
+          </Text>
+          <Text font={9} fontWeight="semibold" foregroundStyle={labelColor}>
+            度
+          </Text>
+        </HStack>
+      </HStack>
+    </VStack>
+  )
+}
+
+/** 本月电费：累计电费 + 与上月同期增减（红涨绿跌） */
+function MonthForecastMetric({ vm, align = 'leading' }: { vm: BillViewModel; align?: 'leading' | 'trailing' }) {
+  const f = vm.forecast
+  if (!f.valid) {
+    return (
+      <VStack alignment={align} spacing={1}>
+        <Text font={11} fontWeight="semibold" foregroundStyle={labelColor} lineLimit={1}>
+          本月电费
+        </Text>
+        <Text font={13} fontWeight="semibold" foregroundStyle={labelColor} lineLimit={1}>
+          暂无数据
+        </Text>
+      </VStack>
+    )
+  }
+
+  const diff = f.feeDiff
+  const hasDiff = f.lastMonthSamePeriodFee > 0 && Math.abs(diff) >= 0.5
+  const diffColor: ShapeStyle = diff > 0 ? riseColor : fallColor
+
+  return (
+    <VStack alignment={align} spacing={1}>
+      <Text font={11} fontWeight="semibold" foregroundStyle={labelColor} lineLimit={1}>
+        本月电费
+      </Text>
+      <HStack alignment="firstTextBaseline" spacing={4}>
+        {/* 与上月同期增减：涨红跌绿，置于金额左侧 */}
+        {hasDiff ? (
+          <Text font={9} fontWeight="semibold" foregroundStyle={diffColor} lineLimit={1}>
+            {`${diff > 0 ? '↑' : '↓'}${Math.abs(diff).toFixed(0)}`}
+          </Text>
+        ) : null}
+        <HStack alignment="firstTextBaseline" spacing={1}>
+          <Text font={17} fontWeight="medium" fontDesign="rounded" foregroundStyle={valueColor} lineLimit={1}>
+            {f.forecastFee.toFixed(0)}
+          </Text>
+          <Text font={9} fontWeight="semibold" foregroundStyle={labelColor}>
+            元
+          </Text>
+        </HStack>
+      </HStack>
+    </VStack>
+  )
+}
+
 /** 按 MetricKey 渲染对应的内容块 */
 function MetricItem({
   vm,
@@ -586,7 +667,7 @@ function MetricItem({
     case 'yearUsage':
       return <Metric label="年度电量" value={vm.yearUsage.toFixed(0)} unit="度" align={align} />
     case 'currentMonthEle':
-      return <Metric label="本月电量" value={vm.currentMonthEle.toFixed(0)} unit="度" align={align} />
+      return <CurrentMonthMetric vm={vm} align={align} />
     case 'dayFee':
       return <DayFeeMetric vm={vm} settings={settings} align={align} />
     case 'remainFee':
@@ -601,6 +682,8 @@ function MetricItem({
       )
     case 'dayChart':
       return <DayChart data={vm.dayElePq} />
+    case 'monthForecast':
+      return <MonthForecastMetric vm={vm} align={align} />
     case 'none':
       return null
   }
@@ -741,6 +824,12 @@ function LeftPanel({ vm, settings, logoImage }: { vm: BillViewModel; settings: S
           元
         </Text>
       </HStack>
+      {/* 上月电量：仅在显示「上期电费」时展示，与上方金额同栏 */}
+      {!vm.isOverdue && !wantBalance ? (
+        <Text font={10} fontWeight="semibold" foregroundStyle={labelColor} lineLimit={1}>
+          {`${vm.monthUsage.toFixed(0)} 度`}
+        </Text>
+      ) : null}
 
       <Spacer />
 
@@ -905,6 +994,31 @@ function demoViewModel(): BillViewModel {
       exceed: 0,
       exceedPercent: 0,
       maxScale: 4800,
+    },
+    forecast: {
+      valid: true,
+      hasTou: true,
+      usedPq: 37.5,
+      daysPassed: 20,
+      daysTotal: 30,
+      peakPq: 26.3,
+      valleyPq: 11.2,
+      normalPq: 0,
+      sharpPq: 0,
+      peakRatio: 0.7,
+      valleyRatio: 0.3,
+      usedFee: 21.95,
+      forecastFee: 56.25,
+      forecastPq: 56.25,
+      feeDiff: 4.25,
+      lastMonthSamePeriodFee: 52,
+      pqDiff: 6.5,
+      lastMonthSamePeriodPq: 31,
+      level: 1,
+      yearAccuPq: 515,
+      step1Cap: 2760,
+      step2Cap: 4800,
+      remainToNext: 2245,
     },
   }
 }

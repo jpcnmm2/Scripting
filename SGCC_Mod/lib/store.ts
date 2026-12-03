@@ -15,8 +15,10 @@ export function loadSettings(): SGCCSettings {
   const merged = !raw || typeof raw !== 'object'
     ? { ...DEFAULT_SETTINGS }
     : { ...DEFAULT_SETTINGS, ...raw }
-  // 阶梯口径仅保留「按年累计」；临时让旧的按月配置也退回到年度
-  merged.stepMode = '年'
+  // 阶梯口径校验：仅接受 年/月/双月，旧值或非法值回退到默认「年」
+  if (merged.stepMode !== '月' && merged.stepMode !== '双月' && merged.stepMode !== '年') {
+    merged.stepMode = '年'
+  }
   // 旧版刷新间隔（如 60/120 分钟）不在新可选项内时，回退到默认 8 小时
   if (!INTERVAL_OPTIONS.includes(merged.interval)) {
     merged.interval = INTERVAL_DEFAULT

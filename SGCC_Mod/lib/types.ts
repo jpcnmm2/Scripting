@@ -13,6 +13,18 @@ export interface RawUserInfo {
 export interface RawDayEleItem {
   day: string
   dayElePq: string
+  /** 尖时段电量 */
+  thisTPq?: string
+  /** 峰时段电量 */
+  thisPPq?: string
+  /** 平时段电量 */
+  thisNPq?: string
+  /** 谷时段电量 */
+  thisVPq?: string
+  /** 深谷时段电量 */
+  thisDVPq?: string
+  /** 当日金额 */
+  thisAmt?: string
 }
 
 export interface RawMonthEleItem {
@@ -45,8 +57,16 @@ export interface RawAccount {
   stepElecQuantity?: Array<{
     electricParticulars?: {
       totalYearPq?: string | number
+      /** 第一档上限（度） */
+      step1Cap?: number
+      /** 第二档上限（度，= step1Cap + secondRefPq） */
+      step2Cap?: number
+      /** 当前档位 1/2/3 */
+      levelStdCode?: number
     }
   }>
+  /** 本月实时累计电量（日用电接口 totalPq） */
+  monthTotal?: string | number
 }
 
 /** 归一化后的按日用电 */
@@ -54,6 +74,18 @@ export interface DayEle {
   /** 形如 20260821 */
   label: string
   elePq: number
+  /** 尖时段电量（度），无数据为 0 */
+  t?: number
+  /** 峰时段电量（度） */
+  p?: number
+  /** 平时段电量（度） */
+  n?: number
+  /** 谷时段电量（度） */
+  v?: number
+  /** 深谷时段电量（度） */
+  dv?: number
+  /** 当日电费（元），无数据为 0 */
+  amt?: number
 }
 
 /** 归一化后的按月用电 */
@@ -100,6 +132,58 @@ export interface BillViewModel {
   cacheAgeMinutes: number
   /** 阶梯用电状态 */
   step: StepInfo
+  /** 本月电费（峰谷分时 + 阶梯累进） */
+  forecast: MonthForecast
+}
+
+/** 本月电费 */
+export interface MonthForecast {
+  /** 可预测（有峰谷数据且当月已过天数足够） */
+  valid: boolean
+  /** 是否有真实峰谷分时数据（false 时界面应隐藏峰谷比例） */
+  hasTou: boolean
+  /** 本月已用电量（度） */
+  usedPq: number
+  /** 本月已过天数 */
+  daysPassed: number
+  /** 本月总天数 */
+  daysTotal: number
+  /** 峰时段已用量（度） */
+  peakPq: number
+  /** 谷时段已用量（度） */
+  valleyPq: number
+  /** 平时段已用量（度） */
+  normalPq: number
+  /** 尖时段已用量（度） */
+  sharpPq: number
+  /** 峰电量占比（0-1） */
+  peakRatio: number
+  /** 谷电量占比（0-1） */
+  valleyRatio: number
+  /** 本月已产生电费（元，按峰谷分时 + 阶梯累进计算） */
+  usedFee: number
+  /** 本月累计电费（= usedFee，不做剩余天数外推） */
+  forecastFee: number
+  /** 本月已用电量（= usedPq，保留字段兼容） */
+  forecastPq: number
+  /** 与上月同期相比的电费差额（正=增加，负=减少；无上月数据时为 0） */
+  feeDiff: number
+  /** 上月同期电费（按电量线性比例推算；无上月数据时为 0） */
+  lastMonthSamePeriodFee: number
+  /** 与上月同期相比的电量差额（度，正=增多，负=减少；无上月数据时为 0） */
+  pqDiff: number
+  /** 上月同期电量（按比例推算；无上月数据时为 0） */
+  lastMonthSamePeriodPq: number
+  /** 预测所用当前阶梯档位 1/2/3 */
+  level: 1 | 2 | 3
+  /** 年累计电量（阶梯口径） */
+  yearAccuPq: number
+  /** 第一档上限（度） */
+  step1Cap: number
+  /** 第二档上限（度） */
+  step2Cap: number
+  /** 距下一档还差多少度，已在第三档时为 0 */
+  remainToNext: number
 }
 
 /** 阶梯用电状态 */
@@ -138,6 +222,7 @@ export type MetricKey =
   | 'dayFee'
   | 'remainFee'
   | 'dayChart'
+  | 'monthForecast'
   | 'none'
 
 /** 每行显示模式：组合一/二/三 或 阶梯电量 */
@@ -178,6 +263,28 @@ export interface SGCCSettings {
   stepPercentMode: '全量' | '阶梯'
   /** 阶梯进度条样式：三色 = 三段渐变色，纯色 = 原始单色 */
   stepBarStyle: '三色' | '纯色'
+  /** 电价方案：普通阶梯（单电价）或峰谷阶梯（分时电价） */
+  pricePlan: '普通阶梯' | '峰谷阶梯'
+
+  /* ── 自定义电价（元/度）。为 0 时用浙江默认值 ── */
+  /** 峰谷方案：第一档峰价 */
+  price1Peak: number
+  /** 峰谷方案：第一档谷价 */
+  price1Valley: number
+  /** 峰谷方案：第二档峰价 */
+  price2Peak: number
+  /** 峰谷方案：第二档谷价 */
+  price2Valley: number
+  /** 峰谷方案：第三档峰价 */
+  price3Peak: number
+  /** 峰谷方案：第三档谷价 */
+  price3Valley: number
+  /** 普通阶梯方案：第一档电价 */
+  price1Flat: number
+  /** 普通阶梯方案：第二档电价 */
+  price2Flat: number
+  /** 普通阶梯方案：第三档电价 */
+  price3Flat: number
 
   /** 中号组件第一栏显示模式 */
   row1Display: RowDisplayMode
@@ -197,8 +304,8 @@ export interface SGCCSettings {
   group3Left: MetricKey
   /** 组合三右侧内容 */
   group3Right: MetricKey
-  /** 阶梯计量口径：按月 / 按年累计 */
-  stepMode: '月' | '年'
+  /** 阶梯计量口径：按月 / 双月 / 按年累计 */
+  stepMode: '月' | '双月' | '年'
   /** 阶梯第二档阈值（度）。0 表示按月份自动 */
   step2: number
   /** 阶梯第三档阈值（度）。0 表示按月份自动 */
@@ -224,6 +331,16 @@ export const DEFAULT_SETTINGS: SGCCSettings = {
   dayFeeDecimals: 2,
   stepPercentMode: '全量',
   stepBarStyle: '三色',
+  pricePlan: '峰谷阶梯',
+  price1Peak: 0,
+  price1Valley: 0,
+  price2Peak: 0,
+  price2Valley: 0,
+  price3Peak: 0,
+  price3Valley: 0,
+  price1Flat: 0,
+  price2Flat: 0,
+  price3Flat: 0,
   row1Display: 'group1',
   row2Display: 'step',
   row3Display: 'group3',

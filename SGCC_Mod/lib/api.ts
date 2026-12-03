@@ -177,6 +177,18 @@ export async function getBillData(
     step2: settings.step2,
     step3: settings.step3,
     stepPercentMode: settings.stepPercentMode,
+    pricePlan: settings.pricePlan,
+    prices: {
+      price1Peak: settings.price1Peak,
+      price1Valley: settings.price1Valley,
+      price2Peak: settings.price2Peak,
+      price2Valley: settings.price2Valley,
+      price3Peak: settings.price3Peak,
+      price3Valley: settings.price3Valley,
+      price1Flat: settings.price1Flat,
+      price2Flat: settings.price2Flat,
+      price3Flat: settings.price3Flat,
+    },
   })
 }
 
