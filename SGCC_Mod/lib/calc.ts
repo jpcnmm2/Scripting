@@ -128,6 +128,7 @@ export function buildStepInfo(
   mode: SGCCSettings['stepMode'] = '年',
   override?: { step2?: number; step3?: number },
   percentMode?: '全量' | '阶梯',
+  extraBase = 0,
 ): StepInfo {
   // 设置里填了阈值就用设置的，否则自动（月 230/400，双月 460/800，年 2760/4800）
   const auto = stepThresholds(mode)
@@ -142,10 +143,11 @@ export function buildStepInfo(
     usage = bimonthUsage(normalizeMonthEle(account), { y: now.getFullYear(), m: now.getMonth() + 1 }, currentMonthEle)
   } else {
     // 年口径：totalYearPq / totalEleNum 不含当月，需叠加 currentMonthEle
+    // extraBase：月初「上月账单已出但列表未入账」时补入的上月电量（如 11 月 267.22）
     usage = num(
       account.stepElecQuantity?.[0]?.electricParticulars?.totalYearPq,
       totalEleNum,
-    ) + currentMonthEle
+    ) + currentMonthEle + extraBase
   }
   usage = round2(usage)
 
@@ -321,7 +323,7 @@ export function buildViewModel(
     step: buildStepInfo(account, currentMonthEle, totalEleNum, meta.stepMode ?? '年', {
       step2: meta.step2,
       step3: meta.step3,
-    }, meta.stepPercentMode),
+    }, meta.stepPercentMode, prevIsMissing && prevComplete ? monthUsage : 0),
     forecast: buildMonthForecast(
       dayElePq,
       account,
