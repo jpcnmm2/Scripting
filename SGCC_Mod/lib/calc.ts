@@ -285,9 +285,18 @@ export function buildViewModel(
   const totalEleNum = num(account.monthElecQuantity?.dataInfo?.totalEleNum)
   const totalEleCost = num(account.monthElecQuantity?.dataInfo?.totalEleCost)
 
-  // 年度电量 = 接口年度累计 totalEleNum（不含当月）+ 本月累计 currentMonthEle，与原脚本逻辑一致
-  const yearUsage = round2(totalEleNum + currentMonthEle)
-  const yearFee = round2(totalEleCost)
+  // 年度累计：接口 totalEleNum/totalEleCost 覆盖月度列表已结算月份。
+  // 月初「上月账单已出但列表未入账」时（如 11 月账单 139.25 未出现在列表），
+  // 补加上月账单金额/电量，避免年度累计停留在上上月（10 月）。
+  // 仅在以下条件满足时才补：
+  // - 上月属今年（跨年 1 月时 py 为去年，不补）
+  // - 月度列表最新条确实不是上月（lastMonth.label !== prevYm）
+  // - 后付费且 sumMoney > 0（可靠账单金额）或上月日数据完整（可靠电量）
+  const prevIsMissing = py === now.getFullYear() && lastMonth?.label !== prevYm
+  const prevBillFee = isPostPaid && billSumMoney > 0 ? billSumMoney : 0
+  const yearFee = round2(totalEleCost + (prevIsMissing ? prevBillFee : 0))
+  // 年度电量 = 接口年度累计（不含当月）+ 本月累计；上月日数据完整且缺口存在时补上月电量
+  const yearUsage = round2(totalEleNum + currentMonthEle + (prevIsMissing && prevComplete ? monthUsage : 0))
 
   // 最近一天用电：接口 sevenEleList 按日期降序（最新在前），取第一个元素即最新的一天，与原脚本 reverse()[last] 逻辑一致
   const dayFee = dayElePq.length > 0 ? dayElePq[0].elePq : 0
