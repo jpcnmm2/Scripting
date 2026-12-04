@@ -53,9 +53,7 @@ const G = {
   hairline: 'separator',
   accent: '#6366F1',
   accentDark: '#4F46E5',
-  danger: '#DC2626',
-  radiusCard: 16,
-  radiusCtrl: 10,
+  danger: '#EF4444',
 } as const
 
 type Account = { index: number; consNo: string; consName: string }
@@ -80,21 +78,21 @@ function GPage({ children, nav, navigationDestination }: { children: any; nav?: 
       background={G.bg}
       navigationDestination={navigationDestination}
     >
-      <VStack alignment="leading" spacing={0} padding={{ horizontal: 16, vertical: 18 }}>
+      <VStack alignment="leading" spacing={0} padding={{ horizontal: 16, vertical: 16 }}>
         {children}
       </VStack>
     </ScrollView>
   )
 }
 
-/** 卡片：白底 + 圆角 */
+/** 卡片：白底 + 12 圆角（Genesis 大卡片档位） */
 function GCard({ children, padding = 16 }: { children: any; padding?: number }) {
   return (
     <VStack
       alignment="leading"
       spacing={0}
       padding={padding}
-      background={{ style: G.card, shape: { type: 'rect', cornerRadius: G.radiusCard } } as any}
+      background={{ style: G.card, shape: { type: 'rect', cornerRadius: 12 } } as any}
       frame={{ maxWidth: 'infinity' }}
     >
       {children}
@@ -137,7 +135,7 @@ function GNote({ children }: { children: any }) {
   )
 }
 
-/** 主填充按钮（Genesis 风格：accent 填充 + 白字 + 圆角） */
+/** 主填充按钮（Genesis：accent 填充 + 白字 + 6 圆角 + semibold） */
 function GFillButton({
   title,
   action,
@@ -160,10 +158,10 @@ function GFillButton({
     >
       <HStack
         alignment="center"
-        spacing={6}
+        spacing={8}
         padding={{ vertical: 12, horizontal: 16 }}
         frame={{ maxWidth: 'infinity' }}
-        background={{ style: disabled ? G.sub : color, shape: { type: 'rect', cornerRadius: G.radiusCtrl } }}
+        background={{ style: disabled ? G.sub : color, shape: { type: 'rect', cornerRadius: 6 } }}
       >
         {icon ? (
           <Image systemName={icon} imageScale="small" foregroundStyle="white" />
@@ -176,7 +174,7 @@ function GFillButton({
   )
 }
 
-/** 次级按钮（描边 + 白底 + 主色文字） */
+/** 次级按钮（Genesis：透明底 + 1px 描边 + 6 圆角 + medium 字重） */
 function GSecondaryButton({
   title,
   action,
@@ -190,12 +188,13 @@ function GSecondaryButton({
     <Button action={action} disabled={disabled} frame={{ maxWidth: 'infinity' }}>
       <HStack
         alignment="center"
-        spacing={6}
+        spacing={8}
         padding={{ vertical: 12, horizontal: 16 }}
         frame={{ maxWidth: 'infinity' }}
-        background={{ style: 'secondarySystemGroupedBackground', shape: { type: 'rect', cornerRadius: G.radiusCtrl } }}
+        background={{ style: 'clear', shape: { type: 'rect', cornerRadius: 6 } }}
+        border={{ style: 'separator', width: 1 }}
       >
-        <Text font={14} fontWeight="semibold" foregroundStyle={disabled ? G.sub : G.accent}>
+        <Text font={14} fontWeight="medium" foregroundStyle={disabled ? G.sub : G.accent}>
           {title}
         </Text>
       </HStack>
@@ -227,8 +226,8 @@ function GNavRow({ icon, title, onPress }: { icon: string; title: string; onPres
     <Button action={onPress} frame={{ maxWidth: 'infinity' }}>
       <HStack
         alignment="center"
-        spacing={10}
-        padding={{ vertical: 6 }}
+        spacing={12}
+        padding={{ vertical: 8 }}
         frame={{ maxWidth: 'infinity', minHeight: 32 }}
       >
         <Image systemName={icon} imageScale="medium" foregroundStyle={G.accent} frame={{ width: 24, height: 24 }} />
@@ -365,7 +364,7 @@ function PriceRow({ label, peak, valley, peakPh, valleyPh, onPeak, onValley }: {
     <HStack spacing={8} padding={{ vertical: 0 }} frame={{ maxWidth: 'infinity', minHeight: 44 }}>
       <Text font={14} foregroundStyle={G.text}>{label}</Text>
       <Spacer />
-      <HStack spacing={6}>
+      <HStack spacing={8}>
         <Text font={13} foregroundStyle={G.sub}>峰</Text>
         <TextField
           title=""
@@ -375,7 +374,7 @@ function PriceRow({ label, peak, valley, peakPh, valleyPh, onPeak, onValley }: {
           frame={{ width: 92, height: 36 }}
         />
       </HStack>
-      <HStack spacing={6}>
+      <HStack spacing={8}>
         <Text font={13} foregroundStyle={G.sub}>谷</Text>
         <TextField
           title=""
@@ -664,30 +663,49 @@ function DisplaySettingsView({ settings, patch }: DisplaySettingsProps) {
 interface MultiConfigProps {
   settings: SGCCSettings
   patchAccName: (index: number, value: string) => void
+  addAccount: () => void
+  removeAccount: (index: number) => void
 }
 
-function MultiConfigView({ settings, patchAccName }: MultiConfigProps) {
+function MultiConfigView({ settings, patchAccName, addAccount, removeAccount }: MultiConfigProps) {
+  // 最少渲染 3 个槽位；用户添加过则按实际户数渲染
+  const rowCount = Math.max(3, (settings.accNames ?? []).length)
   return (
     <GPage nav="多户配置">
       <GSectionHeader title="多户配置" />
       <GCard>
         <VStack alignment="leading" spacing={0} frame={{ maxWidth: 'infinity' }}>
-          {[0, 1, 2].map(i => (
+          {Array.from({ length: rowCount }, (_, i) => (
             <VStack key={i} alignment="leading" spacing={0} frame={{ maxWidth: 'infinity' }}>
               {i > 0 ? <GHairline /> : null}
-              <TextField
-                title={`户 ${i + 1} 名称`}
-                prompt="留空显示实际户名"
-                value={settings.accNames[i] ?? ''}
-                onChanged={v => patchAccName(i, v)}
-                frame={{ height: 40 }}
-              />
+              <HStack spacing={10} frame={{ maxWidth: 'infinity' }}>
+                <TextField
+                  title={`户 ${i + 1} 名称`}
+                  prompt="留空显示实际户名"
+                  value={settings.accNames[i] ?? ''}
+                  onChanged={v => patchAccName(i, v)}
+                  frame={{ height: 40 }}
+                />
+                {i >= 3 ? (
+                  <Button
+                    action={() => removeAccount(i)}
+                    frame={{ width: 40, height: 40 }}
+                    disabled={rowCount <= 3}
+                  >
+                    <Image systemName="minus.circle.fill" foregroundStyle={G.danger} frame={{ width: 22, height: 22 }} />
+                  </Button>
+                ) : null}
+              </HStack>
             </VStack>
           ))}
+          <GHairline />
+          <VStack alignment="leading" spacing={0} padding={{ top: 12 }} frame={{ maxWidth: 'infinity' }}>
+            <GSecondaryButton title="添加账户" action={addAccount} />
+          </VStack>
         </VStack>
       </GCard>
       <VStack alignment="leading" spacing={0} padding={{ top: 10 }} frame={{ maxWidth: 'infinity' }}>
-        <GNote>给每个账户起个能区分的名字。桌面上放多个小组件时，在每个小组件的「参数」里填对应的户名（或 1/2/3），该小组件就会固定显示这一户。</GNote>
+        <GNote>账户 1-3 固定保留；添加的账户可随时删除。桌面上放多个小组件时，在每个小组件的「参数」里填对应的户名（或 1/2/3…），该小组件就会固定显示这一户。</GNote>
       </VStack>
       <VStack alignment="leading" spacing={0} padding={{ top: 24 }} frame={{ maxWidth: 'infinity' }}>
       </VStack>
@@ -739,6 +757,37 @@ function SettingsView() {
     })
   }
 
+  // 添加账户：在现有户名列表末尾追加一个空槽位
+  const addAccount = () => {
+    setSettings(prev => {
+      const accNames = [...(prev.accNames ?? [])]
+      accNames.push('')
+      const next = { ...prev, accNames }
+      try {
+        saveSettings(next)
+      } catch (e) {
+        console.warn('自动保存失败', e)
+      }
+      return next
+    })
+  }
+
+  // 删除账户：移除指定槽位
+  const removeAccount = (index: number) => {
+    setSettings(prev => {
+      const accNames = [...(prev.accNames ?? [])]
+      if (index < 0 || index >= accNames.length) return prev
+      accNames.splice(index, 1)
+      const next = { ...prev, accNames }
+      try {
+        saveSettings(next)
+      } catch (e) {
+        console.warn('自动保存失败', e)
+      }
+      return next
+    })
+  }
+
 
   const loadAccountList = async () => {
     if (loading) return
@@ -780,7 +829,7 @@ function SettingsView() {
               page === 'display' ? (
                 <DisplaySettingsView settings={settings} patch={patch} />
               ) : page === 'names' ? (
-                <MultiConfigView settings={settings} patchAccName={patchAccName} />
+                <MultiConfigView settings={settings} patchAccName={patchAccName} addAccount={addAccount} removeAccount={removeAccount} />
               ) : (
                 <GPage nav="">
                   <VStack alignment="leading" spacing={0} frame={{ maxWidth: 'infinity' }}>
