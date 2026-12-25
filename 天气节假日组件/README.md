@@ -1,7 +1,5 @@
 # 天气节假日组件（Scripting 版）
 
-[![一键导入 Scripting](https://img.shields.io/badge/Scripting-%E4%B8%80%E9%94%AE%E5%AF%BC%E5%85%A5-3691BE)](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fjpcnmm2%2FScripting%2Ftree%2Fmaster%2F%E5%A4%A9%E6%B0%94%E8%8A%82%E5%81%87%E6%97%A5%E7%BB%84%E4%BB%B6%22%5D)
-
 由 Scriptable 版迁移而来的 iOS 桌面 / 锁屏小组件，把彩云天气与系统日历整合在一块组件里。
 
 ![中号组件多模式预览](preview.png)
@@ -36,7 +34,9 @@
 
 ## 安装与配置
 
-1. 将本目录导入 Scripting App（或通过仓库页面导入）。
+[![一键导入 Scripting](https://img.shields.io/badge/Scripting-%E4%B8%80%E9%94%AE%E5%AF%BC%E5%85%A5-3691BE)](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fjpcnmm2%2FScripting%2Ftree%2Fmaster%2F%E5%A4%A9%E6%B0%94%E8%8A%82%E5%81%87%E6%97%A5%E7%BB%84%E4%BB%B6%22%5D)
+
+1. 点击上方「一键导入 Scripting」，或手动将本目录导入 Scripting App。
 2. 运行 `index.tsx` 打开设置页：
    - 填写彩云天气 Key、百度地图 AK；
    - 按需配置定位（可锁定坐标）、日程与一言、节假日倒计时、显示与颜色等；
