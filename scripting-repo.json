@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "scripts": [
+    {
+      "slug": "sgcc-mod",
+      "path": "SGCC_Mod",
+      "tags": ["energy", "widget"]
+    },
+    {
+      "slug": "weather-holidays-widget",
+      "path": "天气节假日组件",
+      "tags": ["weather", "widget", "calendar", "holidays"]
+    }
+  ]
+}
