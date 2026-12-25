@@ -1,0 +1,35 @@
+{
+  "color" : "#3691BE",
+  "entry" : "index.tsx",
+  "localizedDescriptions" : {
+    "zh" : "由 Scriptable 迁移而来：实时天气、逐小时与未来三天预报、分钟级降水提醒、彩云风格气象预警、农历与节假日倒计时、日历日程 / 一言，支持多种背景与图标样式。",
+    "en" : "Migrated from Scriptable: real-time weather, hourly and 3-day forecast, minutely precipitation reminder, Caiyun-style weather alerts, lunar calendar and holiday countdowns, calendar events or Hitokoto quote, with multiple background and icon styles."
+  },
+  "localizedNames" : {
+    "zh" : "天气节假日组件",
+    "en" : "Weather & Holidays Widget"
+  },
+  "remoteResource" : null,
+  "author" : {
+    "name" : "@jpcnmm",
+    "homepage" : "https://github.com/jpcnmm2/Scripting"
+  },
+  "name" : "天气节假日组件",
+  "icon" : "cloud.sun.fill",
+  "contributors" : [
+
+  ],
+  "description" : "由 Scriptable 迁移而来：实时天气、逐小时与未来三天预报、分钟级降水提醒、彩云风格气象预警、农历与节假日倒计时、日历日程 / 一言，支持多种背景与图标样式。",
+  "version" : "1.0.0",
+  "runInApp" : true,
+  "remoteDefinitionId" : null,
+  "iconImage" : null,
+  "intentInputTypes" : [
+
+  ],
+  "permissions" : [
+    "location",
+    "calendar",
+    "photos"
+  ]
+}
